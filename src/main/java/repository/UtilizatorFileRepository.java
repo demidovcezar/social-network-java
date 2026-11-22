@@ -61,5 +61,4 @@ public class UtilizatorFileRepository  extends AbstractFileRepository<Integer,Ut
                 .orElse(0) + 1;
     }
 
-
 }

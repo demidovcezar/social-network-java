@@ -4,6 +4,11 @@ import domain.Pereche;
 import domain.Utilizator;
 import repository.Repository;
 import domain.*;
+import repository.RepositoryException;
+import util.paging.FriendsPagingRepository;
+import util.paging.Page;
+import util.paging.Pageable;
+import util.paging.PagingRepository;
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -287,5 +292,57 @@ public class Service {
                 .stream()
                 .map(repoUtilizatori::findOne)
                 .collect(Collectors.toList());
+    }
+    /**
+     * Returns one page of users.
+     *
+     * @param pageNumber the number of the page, starting from 0
+     * @param pageSize the number of users on a page
+     * @return the users on the page and the total number of users;
+     *         the page is empty if the page number is after the last page
+     * @throws IllegalArgumentException if pageNumber is negative or pageSize is not positive
+     * @throws ServiceException if the storage does not support paging (only DATABASE does)
+     * @throws RepositoryException if the data cannot be read
+     */
+    public Page<Utilizator> utilizatoriPePagina(int pageNumber, int pageSize) {
+        valideazaPagina(pageNumber, pageSize);
+        if (repoUtilizatori instanceof PagingRepository<Integer, Utilizator> paging) {
+            return paging.findAllOnPage(new Pageable(pageNumber, pageSize));
+        }
+        throw new ServiceException("Paginarea este disponibila doar cu DATABASE");
+    }
+
+    /**
+     * Returns one page of the friends of a user.
+     *
+     * @param userId the id of the user
+     * @param pageNumber the number of the page, starting from 0
+     * @param pageSize the number of friends on a page
+     * @return the friends on the page and the total number of friends;
+     *         the page is empty if the user has no friends or the page number is after the last page
+     * @throws IllegalArgumentException if pageNumber is negative or pageSize is not positive
+     * @throws ServiceException if the user does not exist or the storage does not support paging
+     * @throws RepositoryException if the data cannot be read
+     */
+    public Page<Utilizator> prieteniPePagina(int userId, int pageNumber, int pageSize) {
+        valideazaPagina(pageNumber, pageSize);
+        gasesteUtilizator(userId);
+        if (repoPrietenii instanceof FriendsPagingRepository friends) {
+            return friends.findFriendsOnPage(userId, new Pageable(pageNumber, pageSize));
+        }
+        throw new ServiceException("Paginarea este disponibila doar cu DATABASE");
+    }
+
+    /**
+     * Checks the parameters of a page request.
+     *
+     * @param pageNumber the number of the page, starting from 0
+     * @param pageSize the number of elements on a page
+     * @throws IllegalArgumentException if pageNumber is negative or pageSize is not positive
+     */
+    private void valideazaPagina(int pageNumber, int pageSize) {
+        if (pageNumber < 0 || pageSize <= 0) {
+            throw new IllegalArgumentException("Pagina trebuie sa fie >= 0 si dimensiunea paginii > 0");
+        }
     }
 }

@@ -36,7 +36,7 @@ public class Main {
             Repository<Integer, Utilizator> repoUtilizatori = factory.createUtilizatorRepository(validatorUtilizatori);
             Repository<Pereche<Integer, Integer>, Prietenie> repoPrietenii = factory.createPrietenieRepository(validatorPrietenii);
             Service service = new Service(repoUtilizatori, repoPrietenii);
-            Consola ui = new Consola(service);
+            Consola ui = new Consola(service,factory.getPageSize());
             ui.run();
 
         } catch (RepositoryException e) {

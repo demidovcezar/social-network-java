@@ -107,4 +107,19 @@ public class RepositoryFactory {
         }
         return creator.get();
     }
+    /**
+     * Returns the page size from config.properties.
+     * @return the page size
+     * @throws RepositoryException if page.size is missing or is not a positive number
+     */
+    public int getPageSize() {
+        String text = citeste("page.size");
+        try {
+            int marime = Integer.parseInt(text.trim());
+            if (marime <= 0) throw new RepositoryException("page.size trebuie sa fie pozitiv");
+            return marime;
+        } catch (NumberFormatException e) {
+            throw new RepositoryException("page.size nu este un numar: '" + text + "'", e);
+        }
+    }
 }

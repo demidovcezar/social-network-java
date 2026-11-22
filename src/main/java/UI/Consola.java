@@ -3,6 +3,7 @@ package UI;
 import domain.*;
 import Service.*;
 import repository.RepositoryException;
+import util.paging.Page;
 import validators.ValidationException;
 
 import java.util.List;
@@ -14,14 +15,15 @@ import java.util.Scanner;
 public class Consola {
     private final Service service;
     private final Scanner scanner = new Scanner(System.in);
-
+    private final int pageSize;
     /**
      * Creates the console over the service.
      *
      * @param service the application service
      */
-    public Consola(Service service) {
+    public Consola(Service service,int pageSize) {
         this.service = service;
+        this.pageSize=pageSize;
     }
 
     private void afiseazaMeniu() {
@@ -38,6 +40,8 @@ public class Consola {
         System.out.println("10. Cauta utilizatori dupa nume");
         System.out.println("11. Cauta utilizatori dupa prefix si nume");
         System.out.println("12. Afiseaza utilizatorii cu nume lung");
+        System.out.println("13. Afiseaza utilizatorii pe pagini");
+        System.out.println("14. Afiseaza prietenii pe pagini");
         System.out.println("0. Iesire");
     }
 
@@ -77,12 +81,98 @@ public class Consola {
                                 break;
                     case "12": afiseazaRezultate(service.cautaCuNumeLung());
                                 break;
+                    case "13": afiseazaUtilizatoriPagini();
+                                break;
+                    case "14": afiseazaPrieteniiPagini();
+                                break;
                     case "0": activ = false;
                                 break;
                     default : System.out.println("Optiune invalida");
                 }
             } catch (ValidationException | ServiceException | RepositoryException | NumberFormatException | UnsupportedOperationException e) {
                 System.out.println("Eroare: " + e.getMessage());
+            }
+        }
+    }
+    /**
+     * Shows the users page by page; the user moves with n (next), p (previous) and q (quit).
+     * Each page is requested again from the service, so the number of pages is always up to date.
+     */
+    private void afiseazaUtilizatoriPagini()
+    {
+        int pageNumber = 0;
+        while (true) {
+            Page<Utilizator> pagina = service.utilizatoriPePagina(pageNumber, pageSize);
+            int total = pagina.getTotalNumberOfElements();
+            if (total == 0) {
+                System.out.println("Nu exista utilizatori");
+                return;
+            }
+            int totalPagini = (total + pageSize - 1) / pageSize;
+            if (pageNumber >= totalPagini) {   // dupa stergeri, pagina curenta a disparut
+                pageNumber = totalPagini - 1;
+                continue;
+            }
+            System.out.println("Pagina " + (pageNumber + 1) + " din " + totalPagini);
+            pagina.getElementsOnPage().forEach(System.out::println);
+
+            System.out.print("[n]ext, [p]revious, [q]uit: ");
+            String comanda = scanner.nextLine().trim().toLowerCase();
+            switch (comanda) {
+                case "n":
+                    if (pageNumber + 1 < totalPagini) pageNumber++;
+                    else System.out.println("Esti deja pe ultima pagina");
+                    break;
+                case "p":
+                    if (pageNumber > 0) pageNumber--;
+                    else System.out.println("Esti deja pe prima pagina");
+                    break;
+                case "q":
+                    return;
+                default:
+                    System.out.println("Comanda necunoscuta");
+            }
+        }
+    }
+    /**
+     * Shows the friends of a user page by page; the user moves with n (next), p (previous) and q (quit).
+     * Each page is requested again from the service, so the number of pages is always up to date.
+     */
+    private void afiseazaPrieteniiPagini()
+    {
+        System.out.print("Id utilizator: ");
+        int id = Integer.parseInt(scanner.nextLine());
+        int pageNumber = 0;
+        while (true) {
+            Page<Utilizator> pagina = service.prieteniPePagina(id, pageNumber, pageSize);
+            int total = pagina.getTotalNumberOfElements();
+            if (total == 0) {
+                System.out.println("Utilizatorul nu are prieteni");
+                return;
+            }
+            int totalPagini = (total + pageSize - 1) / pageSize;
+            if (pageNumber >= totalPagini) {   // dupa stergeri, pagina curenta a disparut
+                pageNumber = totalPagini - 1;
+                continue;
+            }
+            System.out.println("Pagina " + (pageNumber + 1) + " din " + totalPagini);
+            pagina.getElementsOnPage().forEach(System.out::println);
+
+            System.out.print("[n]ext, [p]revious, [q]uit: ");
+            String comanda = scanner.nextLine().trim().toLowerCase();
+            switch (comanda) {
+                case "n":
+                    if (pageNumber + 1 < totalPagini) pageNumber++;
+                    else System.out.println("Esti deja pe ultima pagina");
+                    break;
+                case "p":
+                    if (pageNumber > 0) pageNumber--;
+                    else System.out.println("Esti deja pe prima pagina");
+                    break;
+                case "q":
+                    return;
+                default:
+                    System.out.println("Comanda necunoscuta");
             }
         }
     }
