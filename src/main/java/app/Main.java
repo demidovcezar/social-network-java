@@ -3,11 +3,11 @@ package app;
 import javafx.application.Application;
 
 /**
- * Entry point of the application: starts the JavaFX user interface.
+ * Entry point of the application.
  */
 public class Main {
     /**
-     * Launches the JavaFX application.
+     * Starts the JavaFX application.
      *
      * @param args the command line arguments
      */

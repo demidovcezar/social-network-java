@@ -9,7 +9,6 @@ import domain.Utilizator;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
 import javafx.stage.Stage;
 import repository.Repository;
 import repository.RepositoryException;
@@ -23,12 +22,12 @@ import validators.Validator;
 import java.io.IOException;
 
 /**
- * JavaFX application: builds the repositories and the service, then shows the main window.
+ * JavaFX application: builds the repositories and the service, then loads the main window.
  */
 public class StartApplication extends Application {
+
     /**
      * Builds the service, gives it to the controller and shows the main window.
-     * If the configuration or the database is not available, an error message is shown instead.
      *
      * @param stage the main window
      * @throws IOException if the FXML file cannot be loaded
@@ -45,9 +44,10 @@ public class StartApplication extends Application {
             };
             validatorUtilizatori = validatorUtilizatori.andThen(maxZeceCaractere);
             Validator<Prietenie> validatorPrietenii = new PrietenieValidator();
+            Validator<CererePrietenie> validatorCereri = new CererePrietenieValidator();
             Repository<Integer, Utilizator> repoUtilizatori = factory.createUtilizatorRepository(validatorUtilizatori);
             Repository<Pereche<Integer, Integer>, Prietenie> repoPrietenii = factory.createPrietenieRepository(validatorPrietenii);
-            Repository<Long, CererePrietenie> repoCereri = factory.createCerereRepository(new CererePrietenieValidator());
+            Repository<Long, CererePrietenie> repoCereri = factory.createCerereRepository(validatorCereri);
             Service service = new Service(repoUtilizatori, repoPrietenii, repoCereri);
 
             FXMLLoader loader = new FXMLLoader(StartApplication.class.getResource("/utilizatori-view.fxml"));
@@ -57,7 +57,11 @@ public class StartApplication extends Application {
             stage.setTitle("Social Network");
             stage.show();
         } catch (RepositoryException e) {
-            new Alert(Alert.AlertType.ERROR, "Aplicatia nu a putut porni: " + e.getMessage()).showAndWait();
+            System.err.println("Aplicatia nu a putut porni: " + e.getMessage());
+            if (e.getCause() != null) {
+                System.err.println("Cauza: " + e.getCause().getMessage());
+            }
         }
     }
+
 }

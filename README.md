@@ -21,7 +21,7 @@ The project follows a layered architecture:
 
 | Layer | Package | Responsibility |
 |---|---|---|
-| View / Controller | `resources/*.fxml`, `controller` | FXML windows and their controllers; they call only the service and show errors with `MessageAlert` |
+| View / Controller | `resources/*.fxml`, `controller` | FXML windows and their controllers; they call only the service and show errors in an `Alert` with the specific message |
 | UI (console) | `UI` | Console menu (`Consola`), no longer started by `Main` |
 | Observer | `observer` | `Observable` and `Observer`: the service notifies the controllers after every change |
 | Service | `Service` | Business logic: users, friendships, friend requests, communities, searches; it is `Observable` |
@@ -131,7 +131,7 @@ An invalid line (missing field, bad number or date, failed validation, duplicate
 src/main/java/
   module-info.java
   app/           Main, StartApplication
-  controller/    UtilizatorController, UtilizatorFormController, CereriController, MessageAlert
+  controller/    UtilizatorController, UtilizatorFormController, CereriController
   observer/      Observable, Observer
   UI/            Consola (console, not started by Main)
   Service/       Service, ServiceException

@@ -50,13 +50,17 @@ FXML (view) -> controller -> Service -> repository -> baza de date.
 - Formularul (acelasi pentru adaugare si modificare): primeste utilizatorul
   selectat sau null la adaugare. Stergerea cere confirmare.
 - Fereastra Prieteni / Cereri: utilizatorul selectat este utilizatorul curent.
-  Arata prietenii (paginat), cererile primite si lista pentru trimitere. Accepta
-  si Respinge sunt active doar pentru o cerere PENDING.
+  Arata prietenii (paginat), cererile primite (id-ul expeditorului, data,
+  statusul) si lista pentru trimitere. Accepta si Respinge sunt active doar
+  pentru o cerere PENDING. Fereastra nu e modala, deci pot deschide doua odata.
+- Utilizator.equals() compara doar id-ul, deci dupa o modificare TableView nu
+  redesena randul; de aceea apelez refresh() dupa setItems.
 
 6. Exceptii
-Clasa MessageAlert afiseaza mesajul specific al lui ValidationException,
-ServiceException, RepositoryException si IllegalArgumentException, fara stack
-trace. Nu exista catch (Exception e) si nu exista catch gol.
+Controllerele prind ValidationException, ServiceException, RepositoryException
+si IllegalArgumentException (cu multi-catch) si afiseaza mesajul lor specific
+intr-un Alert, fara stack trace. Nu exista catch (Exception e) si nu exista catch
+gol. Dupa o eroare in formular, formularul ramane deschis ca sa pot corecta.
 
 7. Demonstratie
 1. Selectez utilizatorul A, Prieteni / Cereri, si trimit o cerere catre B.

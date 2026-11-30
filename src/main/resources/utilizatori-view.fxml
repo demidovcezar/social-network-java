@@ -7,17 +7,17 @@
 <BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
             fx:controller="controller.UtilizatorController"
             stylesheets="@style.css"
-            prefWidth="760" prefHeight="420">
+            prefWidth="640" prefHeight="420">
     <padding><Insets top="20" right="20" bottom="20" left="20"/></padding>
     <top>
         <HBox spacing="10" alignment="CENTER_LEFT">
             <padding><Insets bottom="16"/></padding>
             <Label text="Utilizatori" styleClass="title"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button fx:id="cereriButton" text="Prieteni / Cereri" onAction="#onCereri"/>
             <Button text="+ Adauga" styleClass="primary" onAction="#onAdd"/>
             <Button fx:id="updateButton" text="Modifica" onAction="#onUpdate"/>
             <Button fx:id="deleteButton" text="Sterge" styleClass="danger" onAction="#onDelete"/>
+            <Button fx:id="cereriButton" text="Prieteni / Cereri" onAction="#onCereri"/>
         </HBox>
     </top>
     <center>

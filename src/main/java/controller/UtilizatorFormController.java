@@ -4,19 +4,18 @@ import Service.Service;
 import Service.ServiceException;
 import domain.Utilizator;
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import repository.RepositoryException;
 import validators.ValidationException;
 
 /**
- * Controller of the form used both for adding (utilizator == null) and for modifying a user.
- * The id is never edited: it is generated on add and kept on modify.
+ * Controller of the form used to add or modify a user.
  */
 public class UtilizatorFormController {
     @FXML private TextField prenumeField;
     @FXML private TextField numeField;
-
     private Service service;
     private Utilizator utilizator;
 
@@ -36,8 +35,8 @@ public class UtilizatorFormController {
     }
 
     /**
-     * Saves the user from the form (add or modify) and closes the form.
-     * Errors are shown in a message box and the form stays open.
+     * Saves the user from the form and closes it.
+     * If the data is not valid, an error message is shown and the form stays open.
      */
     @FXML
     private void onSave() {
@@ -46,14 +45,12 @@ public class UtilizatorFormController {
         try {
             if (utilizator == null) {
                 service.adaugaUtilizator(nume, prenume);
-            } else {
+            }
+            else {
                 service.modificaUtilizator(utilizator.getId(), nume, prenume);
             }
-        } catch (ValidationException e) {
-            MessageAlert.showErrorMessage(prenumeField.getScene().getWindow(), "Utilizator invalid", e.getMessage());
-            return;
-        } catch (ServiceException | RepositoryException | IllegalArgumentException e) {
-            MessageAlert.showErrorMessage(prenumeField.getScene().getWindow(), "Salvare esuata", e.getMessage());
+        } catch (ValidationException | ServiceException | RepositoryException e) {
+            new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
             return;
         }
         close();
@@ -73,4 +70,5 @@ public class UtilizatorFormController {
     private void close() {
         ((Stage) prenumeField.getScene().getWindow()).close();
     }
+
 }
