@@ -1,66 +1,68 @@
-Toy Social Network - Laborator 5 (persistenta in baza de date PostgreSQL)
+Toy Social Network - Laborator 7 (interfata grafica JavaFX)
 
 1. Ce s-a schimbat
-Functionalitatile sunt aceleasi ca la laboratorul 4, dar datele se pot pastra
-acum si intr-o baza de date PostgreSQL. Am implementat UtilizatorDbRepository
-si PrietenieDbRepository cu JDBC. Id-ul unui utilizator nou il genereaza
-stocarea, nu Service, iar la adaugare aplicatia afiseaza id-ul primit.
-Am trecut proiectul pe Gradle, ca driverul PostgreSQL sa se descarce automat.
+Consola este inlocuita cu o interfata grafica JavaFX. Repository-urile JDBC,
+paginarea din laboratorul 6 si regulile din Service au ramas. In plus am adaugat
+cererile de prietenie: o prietenie se salveaza doar daca destinatarul accepta.
+Clasa Consola exista in continuare, dar nu mai este pornita de Main.
 
-2. Configurare
-- Baza de date socialnetwork, cu tabelele users si friendships (id generat cu
-  GENERATED ALWAYS AS IDENTITY, cheie primara (id1, id2), CHECK (id1 < id2),
-  chei straine catre users(id) cu ON DELETE CASCADE).
-- Copiez config.example.properties in config.properties si pun parola reala.
-  config.properties este in .gitignore, ca parola sa nu ajunga pe GitHub.
-- Driverul org.postgresql:postgresql:42.7.7 este in build.gradle.kts.
-- Tipul de stocare se alege doar din repository.type (DATABASE, FILE, MEMORY);
-  Main si factory-ul nu se modifica.
+2. Configurare JavaFX
+build.gradle.kts foloseste pluginul org.openjfx.javafxplugin cu modulele
+javafx.controls si javafx.fxml. module-info.java cere JavaFX, java.sql si driverul
+PostgreSQL si deschide pachetele pe care JavaFX le citeste prin reflexie:
+domain catre javafx.base (PropertyValueFactory) si controller catre javafx.fxml
+(campurile @FXML). Intr-un modul nu exista pachetul implicit, de aceea Main este
+in pachetul app.
 
-3. ON DELETE CASCADE si stergerea explicita
-Le folosesc pe amandoua. Service sterge intai prieteniile utilizatorului, apoi
-utilizatorul. Asta trebuie sa ramana, pentru ca FILE si MEMORY nu au CASCADE.
-In baza de date, ON DELETE CASCADE este plasa de siguranta: datele raman
-corecte si daca cineva sterge un utilizator direct din pgAdmin.
+3. Arhitectura (MVC + Observer)
+FXML (view) -> controller -> Service -> repository -> baza de date.
+- StartApplication construieste repository-urile si Service-ul si le da
+  controllerului prin setService. Controllerele nu contin SQL.
+- Service implementeaza Observable (addObserver, removeObserver,
+  notifyObservers), iar controllerele UtilizatorController si CereriController
+  implementeaza Observer. Dupa fiecare modificare reusita Service apeleaza
+  notifyObservers, iar controllerele isi reincarca tabelele. Din acest motiv nu
+  trebuie sa reincarc manual tabelul dupa adaugare, stergere sau raspuns.
+- Un controller se dezaboneaza cand fereastra lui se inchide (setOnHidden),
+  altfel Service ar anunta o fereastra inchisa.
 
-4. Repository-urile JDBC
-- Implementeaza Repository<ID, E>, deci Service si UI nu stiu ca lucreaza cu o
-  baza de date (DIP).
-- Conexiunea se obtine cu DriverManager.getConnection(url, user, password), cu
-  parametrii primiti de la factory. Connection, PreparedStatement si ResultSet
-  se deschid in try-with-resources, deci se inchid automat.
-- executeQuery() pentru SELECT, executeUpdate() pentru INSERT, UPDATE, DELETE.
-- Respecta contractul Repository: null ca argument da IllegalArgumentException,
-  validarea se face inainte de save si update, update intoarce entitatea daca
-  id-ul nu exista (0 randuri modificate), delete intoarce entitatea stearsa.
-- La prietenii, id-ul este perechea (id1, id2), iar data se converteste cu
-  Timestamp.valueOf si toLocalDateTime.
+4. Cereri de prietenie
+- StatusCerere: PENDING, APPROVED, REJECTED.
+- CererePrietenie(id, from, to, status, date). Doar statusul se schimba.
+- Tabela friend_requests (scriptul friend_requests.sql): id generat, from_id si
+  to_id chei straine catre users cu ON DELETE CASCADE, status cu CHECK pe cele
+  trei valori, CHECK (from_id <> to_id).
+- CererePrietenieDbRepository implementeaza Repository<Long, CererePrietenie>
+  cu JDBC. Statusul se scrie cu name() si se citeste cu valueOf.
+  RepositoryFactory.createCerereRepository exista doar pentru DATABASE.
+- Regulile din Service.trimiteCerere: utilizatorii exista; nu catre sine; nu
+  catre un prieten existent; nu daca exista deja o cerere PENDING intre cei doi,
+  in oricare sens (A-B sau B-A). Cererea porneste cu PENDING.
+- Service.raspundeCerere: raspunsul este APPROVED sau REJECTED; doar destinatarul
+  poate raspunde; o singura data (cererea trebuie sa fie PENDING). La APPROVED
+  salvez intai prietenia si apoi schimb statusul, ca sa nu raman cu o cerere
+  aprobata fara prietenie.
 
-5. Id-ul generat de stocare
-- DATABASE: INSERT fara id, cu RETURN_GENERATED_KEYS; citesc id-ul cu
-  getGeneratedKeys() si il pun in obiect cu setId.
-- FILE si MEMORY: InMemoryRepository are metoda genereazaId(), apelata in save
-  cand entitatea nu are id (Template Method). Repository-urile de utilizatori
-  o suprascriu cu cel mai mare id + 1.
-- Service creeaza utilizatorul fara id, il salveaza si intoarce getId().
-Am mutat generarea din Service pentru ca baza de date nu refoloseste id-urile
-sterse, deci maximul + 1 calculat in Service putea fi diferit de id-ul real.
+5. Ferestrele
+- Fereastra principala: utilizatorii intr-un TableView, pe pagini, cu "Pagina x
+  din y". Butoanele Modifica, Sterge si Prieteni / Cereri sunt active doar cu un
+  utilizator selectat (disableProperty().bind).
+- Formularul (acelasi pentru adaugare si modificare): primeste utilizatorul
+  selectat sau null la adaugare. Stergerea cere confirmare.
+- Fereastra Prieteni / Cereri: utilizatorul selectat este utilizatorul curent.
+  Arata prietenii (paginat), cererile primite si lista pentru trimitere. Accepta
+  si Respinge sunt active doar pentru o cerere PENDING.
 
-6. SQL injection
-Toate interogarile folosesc PreparedStatement cu ?. Valorile nu se
-concateneaza in SQL, deci un nume ca '); DROP TABLE users; -- se salveaza ca
-text obisnuit.
+6. Exceptii
+Clasa MessageAlert afiseaza mesajul specific al lui ValidationException,
+ServiceException, RepositoryException si IllegalArgumentException, fara stack
+trace. Nu exista catch (Exception e) si nu exista catch gol.
 
-7. Tratarea exceptiilor
-SQLException se impacheteaza in RepositoryException, cu cauza atasata. Metoda
-RepositoryException.din alege mesajul dupa e.getSQLState(): 08 = server oprit,
-28P01 = parola gresita, 3D000 = baza inexistenta, 23xxx = constrangere
-incalcata. Consola afiseaza doar mesajul, fara stack trace. Conexiunea se
-deschide la fiecare operatie, deci aplicatia porneste si cu serverul oprit.
-
-8. Demonstratie
-1. CRUD cu DATABASE, verificat in pgAdmin, si id-ul generat.
-2. Repornesc aplicatia: datele raman.
-3. Schimb repository.type intre DATABASE, FILE si MEMORY.
-4. Opresc serverul (services.msc): apare mesajul de eroare, fara stack trace.
-5. Adaug un utilizator cu numele '); DROP TABLE users; -- : se salveaza ca text.
+7. Demonstratie
+1. Selectez utilizatorul A, Prieteni / Cereri, si trimit o cerere catre B.
+2. Deschid fereastra lui B: cererea apare cu PENDING. O accept: statusul devine
+   APPROVED, iar prietenia apare la A si la B in ambele ferestre.
+3. Trimit o cerere A catre C si o resping: REJECTED.
+4. Trimit din nou o cerere unde exista deja una PENDING sau sunt deja prieteni:
+   primesc un mesaj de refuz.
+5. In pgAdmin: SELECT * FROM friend_requests; arata statusurile.

@@ -1,5 +1,6 @@
 package repository;
 
+import domain.CererePrietenie;
 import domain.Pereche;
 import domain.Prietenie;
 import domain.Utilizator;
@@ -121,5 +122,23 @@ public class RepositoryFactory {
         } catch (NumberFormatException e) {
             throw new RepositoryException("page.size nu este un numar: '" + text + "'", e);
         }
+    }
+    /**
+     * Creates the friend request repository. Friend requests exist only in the database.
+     *
+     * @param validator the validation strategy
+     * @return the friend request repository
+     * @throws RepositoryException if a required property is missing
+     *                             or the configured type is not DATABASE
+     */
+    public Repository<Long, CererePrietenie> createCerereRepository(Validator<CererePrietenie> validator) {
+        Map<RepositoryType, Supplier<Repository<Long, CererePrietenie>>> creatori = new HashMap<>();
+        creatori.put(RepositoryType.DATABASE, () -> new CererePrietenieDbRepository(validator,
+                citeste("db.url"), citeste("db.user"), citeste("db.password")));
+        Supplier<Repository<Long, CererePrietenie>> creator = creatori.get(tip);
+        if (creator == null) {
+            throw new RepositoryException("Cererile de prietenie sunt disponibile doar cu DATABASE");
+        }
+        return creator.get();
     }
 }

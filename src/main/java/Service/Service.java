@@ -2,6 +2,8 @@ package Service;
 
 import domain.Pereche;
 import domain.Utilizator;
+import observer.Observable;
+import observer.Observer;
 import repository.Repository;
 import domain.*;
 import repository.RepositoryException;
@@ -10,26 +12,32 @@ import util.paging.Page;
 import util.paging.Pageable;
 import util.paging.PagingRepository;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 /**
- * Business logic: users, friendships and communities.
+ * Business logic: users, friendships, friend requests and communities.
+ * The service is observable: the observers are notified after every change of the data.
  */
-public class Service {
+public class Service implements Observable {
     private final Repository<Integer, Utilizator> repoUtilizatori;
     private final Repository<Pereche<Integer, Integer>, Prietenie> repoPrietenii;
+    private final Repository<Long,CererePrietenie>repoCerere;
+    private final List<Observer> observers = new ArrayList<>();
     /**
-     * Creates the service over the two repositories.
+     * Creates the service over the three repositories.
      *
      * @param repoUtilizatori the repository of users
      * @param repoPrietenii the repository of friendships
+     * @param repoCerere the repository of friend requests
      */
-    public Service(Repository<Integer, Utilizator> repoUtilizatori,Repository<Pereche<Integer, Integer>, Prietenie> repoPrietenii) {
+    public Service(Repository<Integer, Utilizator> repoUtilizatori, Repository<Pereche<Integer, Integer>, Prietenie> repoPrietenii, Repository<Long, CererePrietenie> repoCerere) {
         this.repoUtilizatori = repoUtilizatori;
         this.repoPrietenii = repoPrietenii;
+        this.repoCerere = repoCerere;
     }
     /**
      * Finds a user by id.
@@ -60,7 +68,27 @@ public class Service {
         {
             throw new ServiceException("Eroare in Service la salvare utilizator");
         }
+        notifyObservers();
         return nou.getId();
+    }
+    /**
+     * Changes the names of an existing user.
+     *
+     * @param id the user id
+     * @param nume the new last name
+     * @param prenume the new first name
+     * @throws ServiceException if the user does not exist or could not be updated
+     * @throws validators.ValidationException if a name is not valid
+     * @throws repository.RepositoryException if the data cannot be persisted
+     */
+    public void modificaUtilizator(int id, String nume, String prenume) {
+        Utilizator utilizator = gasesteUtilizator(id);
+        utilizator.setNume(nume);
+        utilizator.setPrenume(prenume);
+        if (repoUtilizatori.update(utilizator) != null) {
+            throw new ServiceException("Eroare in Service la modificarea utilizatorului");
+        }
+        notifyObservers();
     }
     /**
      * Adds a friendship between two existing users.
@@ -80,6 +108,7 @@ public class Service {
         {
             throw  new ServiceException("Prietenia exista deja");
         }
+        notifyObservers();
     }
     /**
      * Removes a friendship.
@@ -95,7 +124,7 @@ public class Service {
         if(repoPrietenii.delete(noua.getId())==null) {
             throw new ServiceException("Prietenia nu exista");
         }
-
+        notifyObservers();
     }
     /**
      * Removes a user together with all of his friendships.
@@ -111,7 +140,7 @@ public class Service {
                 .collect(Collectors.toList());
         deSters.forEach(p -> repoPrietenii.delete(p.getId()));
         repoUtilizatori.delete(id);
-
+        notifyObservers();
     }
     /**
      * Returns all users.
@@ -343,6 +372,116 @@ public class Service {
     private void valideazaPagina(int pageNumber, int pageSize) {
         if (pageNumber < 0 || pageSize <= 0) {
             throw new IllegalArgumentException("Pagina trebuie sa fie >= 0 si dimensiunea paginii > 0");
+        }
+    }
+    /**
+     * Sends a friend request from one user to another.
+     * The request starts with the status PENDING.
+     *
+     * @param from the id of the user who sends the request
+     * @param to the id of the user who receives the request
+     * @throws ServiceException if a user does not exist, the users are already friends,
+     *                          or a pending request already exists between them (in any direction)
+     * @throws IllegalArgumentException if a user sends the request to himself
+     * @throws repository.RepositoryException if the data cannot be persisted
+     */
+    public void trimiteCerere(int from, int to) {
+        gasesteUtilizator(from);
+        gasesteUtilizator(to);
+        if (from == to) {
+            throw new IllegalArgumentException("Nu poti trimite o cerere catre tine insuti");
+        }
+        if (repoPrietenii.findOne(new Prietenie(from, to).getId()) != null) {
+            throw new ServiceException("Sunteti deja prieteni");
+        }
+        for (CererePrietenie cerere : repoCerere.findAll()) {
+            boolean intreCeiDoi = (cerere.getFrom().equals(from) && cerere.getTo().equals(to))
+                    || (cerere.getFrom().equals(to) && cerere.getTo().equals(from));
+            if (cerere.getStatus() == StatusCerere.PENDING && intreCeiDoi) {
+                throw new ServiceException("Exista deja o cerere in asteptare intre cei doi");
+            }
+        }
+        CererePrietenie noua = new CererePrietenie(null, from, to, StatusCerere.PENDING, LocalDateTime.now());
+        if (repoCerere.save(noua) != null) {
+            throw new ServiceException("Eroare in Service la salvare cerere");
+        }
+        notifyObservers();
+    }
+
+    /**
+     * Answers a friend request. Only the receiver can answer, and only once.
+     * If the request is approved, the friendship is saved.
+     *
+     * @param idCerere the id of the request
+     * @param idUtilizator the id of the user who answers
+     * @param raspuns APPROVED or REJECTED
+     * @throws IllegalArgumentException if the answer is null or PENDING
+     * @throws ServiceException if the request does not exist, the user is not the receiver,
+     *                          or the request was already answered
+     * @throws repository.RepositoryException if the data cannot be persisted
+     */
+    public void raspundeCerere(Long idCerere, int idUtilizator, StatusCerere raspuns) {
+        if (raspuns == null || raspuns == StatusCerere.PENDING) {
+            throw new IllegalArgumentException("Raspunsul trebuie sa fie APPROVED sau REJECTED");
+        }
+        CererePrietenie cerere = Optional.ofNullable(repoCerere.findOne(idCerere))
+                .orElseThrow(() -> new ServiceException("Cererea nu exista"));
+        if (!cerere.getTo().equals(idUtilizator)) {
+            throw new ServiceException("Doar destinatarul poate raspunde la cerere");
+        }
+        if (cerere.getStatus() != StatusCerere.PENDING) {
+            throw new ServiceException("Cererea a primit deja un raspuns");
+        }
+        if (raspuns == StatusCerere.APPROVED) {
+            adaugaPrietenie(cerere.getFrom(), cerere.getTo());
+        }
+        cerere.setStatus(raspuns);
+        if (repoCerere.update(cerere) != null) {
+            throw new ServiceException("Eroare in Service la actualizarea cererii");
+        }
+        notifyObservers();
+    }
+
+    /**
+     * Returns the friend requests received by a user, with any status.
+     *
+     * @param idUtilizator the id of the receiver
+     * @return the requests sent to the user
+     * @throws ServiceException if the user does not exist
+     * @throws repository.RepositoryException if the data cannot be read
+     */
+    public List<CererePrietenie> cereriPrimite(int idUtilizator) {
+        gasesteUtilizator(idUtilizator);
+        return repoCerere.findAll(cerere -> cerere.getTo().equals(idUtilizator));
+    }
+
+    /**
+     * Subscribes an observer to the changes of the data.
+     *
+     * @param o the observer to add
+     */
+    @Override
+    public void addObserver(Observer o) {
+        observers.add(o);
+    }
+
+    /**
+     * Unsubscribes an observer.
+     *
+     * @param o the observer to remove
+     */
+    @Override
+    public void removeObserver(Observer o) {
+        observers.remove(o);
+    }
+
+    /**
+     * Notifies all the observers that the data has changed.
+     */
+    @Override
+    public void notifyObservers() {
+        for (Observer o : new ArrayList<>(observers)) {
+            o.update();
         }
     }
 }

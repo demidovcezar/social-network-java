@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="controller.CereriController"
+            stylesheets="@style.css"
+            prefWidth="900" prefHeight="480">
+    <padding><Insets top="20" right="20" bottom="20" left="20"/></padding>
+    <top>
+        <HBox alignment="CENTER_LEFT">
+            <padding><Insets bottom="16"/></padding>
+            <Label fx:id="titluLabel" styleClass="title"/>
+        </HBox>
+    </top>
+    <center>
+        <HBox spacing="20">
+            <VBox spacing="10" HBox.hgrow="ALWAYS">
+                <Label text="Prieteni" styleClass="muted"/>
+                <TableView fx:id="prieteniTable" VBox.vgrow="ALWAYS">
+                    <placeholder><Label text="Nu are prieteni"/></placeholder>
+                    <columns>
+                        <TableColumn sortable="false" fx:id="prietenPrenumeColumn" text="PRENUME"/>
+                        <TableColumn sortable="false" fx:id="prietenNumeColumn" text="NUME"/>
+                    </columns>
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                    </columnResizePolicy>
+                </TableView>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Button fx:id="previousButton" text="‹ Inapoi" onAction="#onPrevious"/>
+                    <Label fx:id="pageLabel" styleClass="muted"/>
+                    <Button fx:id="nextButton" text="Inainte ›" onAction="#onNext"/>
+                </HBox>
+            </VBox>
+            <VBox spacing="10" HBox.hgrow="ALWAYS">
+                <Label text="Cereri primite" styleClass="muted"/>
+                <TableView fx:id="cereriTable" VBox.vgrow="ALWAYS">
+                    <placeholder><Label text="Nu are cereri"/></placeholder>
+                    <columns>
+                        <TableColumn sortable="false" fx:id="deLaColumn" text="DE LA"/>
+                        <TableColumn sortable="false" fx:id="dataColumn" text="DATA"/>
+                        <TableColumn sortable="false" fx:id="statusColumn" text="STATUS"/>
+                    </columns>
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                    </columnResizePolicy>
+                </TableView>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Button fx:id="acceptButton" text="Accepta" styleClass="primary" onAction="#onAccept"/>
+                    <Button fx:id="rejectButton" text="Respinge" styleClass="danger" onAction="#onReject"/>
+                </HBox>
+            </VBox>
+        </HBox>
+    </center>
+    <bottom>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <padding><Insets top="16"/></padding>
+            <Label text="Trimite cerere catre" styleClass="muted"/>
+            <ComboBox fx:id="utilizatoriBox" prefWidth="240"/>
+            <Button fx:id="trimiteButton" text="Trimite" styleClass="primary" onAction="#onTrimite"/>
+        </HBox>
+    </bottom>
+</BorderPane>
