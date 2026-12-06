@@ -8,6 +8,8 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -80,7 +82,7 @@ public class UtilizatorController implements Observer {
             dialog.setTitle(titlu);
             dialog.showAndWait();
         } catch (IOException e) {
-            new Alert(Alert.AlertType.ERROR, "Nu pot deschide formularul: " + e.getMessage()).showAndWait();
+            MessageAlert.showErrorMessage(utilizatorTable.getScene().getWindow(),"Nu pot deschide formularul: " + e.getMessage());
         }
     }
 
@@ -104,16 +106,13 @@ public class UtilizatorController implements Observer {
         if (selectat == null) {
             return;
         }
-        Alert a = new Alert(Alert.AlertType.CONFIRMATION,
-                "Stergi utilizatorul " + selectat.getPrenume() + " " + selectat.getNume() + "?",
-                ButtonType.YES, ButtonType.NO);
-        if (a.showAndWait().orElse(ButtonType.NO) != ButtonType.YES) {
-            return;
-        }
-        try {
-            service.stergeUtilizator(selectat.getId());
-        } catch (ServiceException | RepositoryException e) {
-            new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
+
+        if(MessageAlert.confirm(utilizatorTable.getScene().getWindow(),"Stergi utilizatorul " + selectat.getPrenume() + " " + selectat.getNume() + "?")) {
+            try {
+                service.stergeUtilizator(selectat.getId());
+            } catch (ServiceException | RepositoryException e) {
+                MessageAlert.showErrorMessage(utilizatorTable.getScene().getWindow(),e.getMessage());
+            }
         }
     }
 
@@ -197,7 +196,7 @@ public class UtilizatorController implements Observer {
             dialog.setTitle("Prieteni si cereri");
             dialog.show();
         } catch (IOException e) {
-            new Alert(Alert.AlertType.ERROR, "Nu pot deschide fereastra: " + e.getMessage()).showAndWait();
+            MessageAlert.showErrorMessage(utilizatorTable.getScene().getWindow(),"Nu pot deschide fereastra: " + e.getMessage());
         }
     }
 

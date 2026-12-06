@@ -49,7 +49,6 @@ public class StartApplication extends Application {
             Repository<Pereche<Integer, Integer>, Prietenie> repoPrietenii = factory.createPrietenieRepository(validatorPrietenii);
             Repository<Long, CererePrietenie> repoCereri = factory.createCerereRepository(validatorCereri);
             Service service = new Service(repoUtilizatori, repoPrietenii, repoCereri);
-
             FXMLLoader loader = new FXMLLoader(StartApplication.class.getResource("/utilizatori-view.fxml"));
             stage.setScene(new Scene(loader.load()));
             UtilizatorController controller = loader.getController();

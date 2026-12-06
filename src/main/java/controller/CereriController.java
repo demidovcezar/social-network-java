@@ -8,7 +8,6 @@ import domain.Utilizator;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -140,9 +139,10 @@ public class CereriController implements Observer {
         }
         try {
             service.trimiteCerere(curent.getId(), destinatar.getId());
-            new Alert(Alert.AlertType.INFORMATION, "Cererea catre " + destinatar + " a fost trimisa.").showAndWait();
+            MessageAlert.showMessage(titluLabel.getScene().getWindow(), "Cerere trimisa",
+                    "Cererea catre " + destinatar + " a fost trimisa.");
         } catch (ValidationException | ServiceException | RepositoryException | IllegalArgumentException e) {
-            new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
+            MessageAlert.showErrorMessage(titluLabel.getScene().getWindow(), e.getMessage());
         }
     }
     /**
@@ -182,7 +182,7 @@ public class CereriController implements Observer {
             loadPrieteni();
             loadCereri();
         } catch (ServiceException e) {
-            new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
+            MessageAlert.showErrorMessage(titluLabel.getScene().getWindow(), e.getMessage());
             ((Stage) titluLabel.getScene().getWindow()).close();
         }
     }
@@ -222,7 +222,7 @@ public class CereriController implements Observer {
         try {
             service.raspundeCerere(selectata.getId(), curent.getId(), raspuns);
         } catch (ValidationException | ServiceException | RepositoryException | IllegalArgumentException e) {
-            new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
+            MessageAlert.showErrorMessage(titluLabel.getScene().getWindow(), e.getMessage());
         }
     }
 }

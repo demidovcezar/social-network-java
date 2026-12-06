@@ -4,7 +4,6 @@ import Service.Service;
 import Service.ServiceException;
 import domain.Utilizator;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import repository.RepositoryException;
@@ -50,7 +49,7 @@ public class UtilizatorFormController {
                 service.modificaUtilizator(utilizator.getId(), nume, prenume);
             }
         } catch (ValidationException | ServiceException | RepositoryException e) {
-            new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
+            MessageAlert.showErrorMessage(prenumeField.getScene().getWindow(), e.getMessage());
             return;
         }
         close();
